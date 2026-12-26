@@ -1,0 +1,15 @@
+[package]
+name = "antigem-lite"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "antigem-lite"
+path = "src/main.rs"
+
+[dependencies]
+serde_json = "1"
+ureq = { version = "2", default-features = false, features = ["rustls"] }
+
+[profile.release]
+strip = true

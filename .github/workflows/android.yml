@@ -1,0 +1,58 @@
+name: android-build
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Run tests against the mock model server
+        working-directory: lite-core
+        run: cargo test
+
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: aarch64-linux-android
+            linker_bin: aarch64-linux-android24-clang
+            artifact: antigem-lite-arm64-v8a
+          - target: armv7-linux-androideabi
+            linker_bin: armv7a-linux-androideabi24-clang
+            artifact: antigem-lite-armeabi-v7a
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: nttld/setup-ndk@v1
+        id: setup-ndk
+        with:
+          ndk-version: r26d
+      - name: Point Cargo at the NDK linker
+        run: |
+          upper=$(echo "${{ matrix.target }}" | tr 'a-z' 'A-Z' | tr '-' '_')
+          echo "CARGO_TARGET_${upper}_LINKER=${{ steps.setup-ndk.outputs.ndk-path }}/toolchains/llvm/prebuilt/linux-x86_64/bin/${{ matrix.linker_bin }}" >> "$GITHUB_ENV"
+      - name: Build Android binary
+        working-directory: lite-core
+        run: cargo build --release --target ${{ matrix.target }}
+      - name: Stage artifact
+        working-directory: lite-core
+        run: |
+          mkdir -p dist
+          cp target/${{ matrix.target }}/release/antigem-lite dist/antigem-lite
+          chmod +x dist/antigem-lite
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: lite-core/dist/antigem-lite
+          if-no-files-found: error
