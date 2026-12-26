@@ -40,6 +40,15 @@ Reza T4 checks below. Then M2 workspace rows in roadmap order.
 2. Baseline. With upstream AntiGem idle, after one chat turn, and during a busy terminal command, record PSS, CPU, and heat notes by whatever the phone exposes. Send numbers or name the state that could not be captured.
 3. Core binary check, optional. Download `antigem-lite-arm64-v8a` from the release, run `./antigem-lite memtest` in Termux, and send the five printed lines.
 
+## Agent phone test, run at Reza's instruction
+
+Measured on this phone during the 2026-12-26 session. This does not grant phone-pass. T4 stays Reza's to grant.
+
+- Release binary `antigem-lite-arm64-v8a` from v0.1.0 runs on the phone. It identifies as an Android 24 arm64 ELF from NDK r26d (measured with `file`). Memtest printed `turns=100`, `context_json_bytes=4697285`, `pss_kb=2815`, `rss_kb=5376` (measured).
+- Protocol end to end passes on the phone against a local mock server. Read tool returned file content. Shell tool waited for approval, ran after approval, and returned its output. `done` reported 42 tokens from mock usage. Session file held 6 records with reasoning preserved (measured by driver script output).
+- APK install by the agent is blocked. `pm install` returned a SecurityException for missing MANAGE_USERS permission (measured). VIEW intent and termux-open attempts did not install within polling windows. The release APK is verified structurally instead: v2 signing block present, core libraries for three ABIs inside, 16 KB alignment asserted in CI.
+- Upstream AntiGem main-process PSS cannot be read from the agent sandbox. A /proc scan found no process with the app package cmdline (measured, zero matches). Baseline states need an external tool or Reza's checklist.
+
 ## Failing tests
 
 None in the last full CI run. Older red runs and their causes stay in git history. Dependabot security runs on the old lockfile failed before the rustls update. No new Dependabot failure has been measured since the update and config commit.
