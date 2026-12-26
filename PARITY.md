@@ -12,7 +12,7 @@ Memory budget column states a target, with metric PSS unless a row says disk. Ta
 
 | ID | Feature | Headless | Headless command | Memory budget (target) | Status | Source |
 |---|---|---|---|---|---|---|
-| F01 | Built-in Rust agent: loop, tools, approvals, sessions | yes | Binary speaks Protocol v1 on stdin and stdout. Model adapter posts to https://opencode.ai/zen/v1 by default | PSS under 10 MB over 100 turns with a 4 MB JSON-escaped context | todo | `agy_ide_bridge/main.go` `agy_ide_bridge/pkg/headless` `agy_ide_bridge/pkg/procgroup` |
+| F01 | Built-in Rust agent: loop, tools, approvals, sessions | yes | Binary speaks Protocol v1 on stdin and stdout. Model adapter posts to https://opencode.ai/zen/v1 by default | PSS under 10 MB over 100 turns with a 4 MB JSON-escaped context | ci-pass | `agy_ide_bridge/main.go` `agy_ide_bridge/pkg/headless` `agy_ide_bridge/pkg/procgroup` |
 
 ## M2: Workspace
 
