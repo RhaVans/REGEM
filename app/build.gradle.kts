@@ -55,6 +55,11 @@ android {
     buildFeatures {
         compose = true
     }
+    lint {
+        // targetSdk stays 28 by project rule in AGENTS.md. This check enforces a
+        // Google Play policy that does not apply to a sideloaded APK.
+        disable += "ExpiredTargetSdkVersion"
+    }
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
