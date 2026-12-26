@@ -79,6 +79,11 @@ impl Session {
                 "user" => out.push(json!({"role":"user","content":r["content"]})),
                 "assistant" => {
                     let mut m = json!({"role":"assistant","content":r.get("content").cloned().unwrap_or(Value::Null)});
+                    if let Some(rc) = r.get("reasoning_content") {
+                        if rc.as_str().map(|s| !s.is_empty()).unwrap_or(false) {
+                            m["reasoning_content"] = rc.clone();
+                        }
+                    }
                     if let Some(tc) = r.get("tool_calls") {
                         if tc.as_array().map(|a| !a.is_empty()).unwrap_or(false) {
                             m["tool_calls"] = tc.clone();

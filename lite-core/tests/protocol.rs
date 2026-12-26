@@ -27,6 +27,14 @@ fn text_chunk(text: &str) -> Value {
     json!({"choices":[{"delta":{"content":text}}]})
 }
 
+fn reasoning_chunk() -> Value {
+    json!({"choices":[{"delta":{"reasoning_content":"kept reasoning"}}]})
+}
+
+fn usage_chunk() -> Value {
+    json!({"choices":[],"usage":{"prompt_tokens":10,"completion_tokens":5,"total_tokens":15}})
+}
+
 fn tool_chunk(id: &str, name: &str, arguments: &str) -> Value {
     json!({"choices":[{"delta":{"tool_calls":[{"index":0,"id":id,"function":{"name":name,"arguments":arguments}}]}}]})
 }
@@ -175,9 +183,9 @@ impl Driver {
             }
         }
     }
-    fn event_is(name: &str) -> impl Fn(&Value) -> bool {
+    fn ty(name: &str) -> impl Fn(&Value) -> bool {
         let name = name.to_string();
-        move |v: &Value| v.get("event").and_then(|e| e.as_str()) == Some(name.as_str())
+        move |v: &Value| v.get("type").and_then(|e| e.as_str()) == Some(name.as_str())
     }
     fn finish(mut self) {
         let _ = self.child.kill();
@@ -187,58 +195,76 @@ impl Driver {
 }
 
 #[test]
-fn turn_read_write_approve_and_deny() {
+fn prompt_read_search_edit_shell_and_approvals() {
     let dir = temp_dir("main");
-    std::fs::write(dir.join("hello.txt"), "hello lite\n").unwrap();
-    let write_args = serde_json::to_string(&json!({"path":"out.txt","content":"written\n"})).unwrap();
-    let deny_args = serde_json::to_string(&json!({"path":"out2.txt","content":"nope"})).unwrap();
+    std::fs::write(dir.join("hello.txt"), "hello lite\nsecond line\n").unwrap();
+    let edit_args = serde_json::to_string(&json!({"path":"hello.txt","old_text":"second","new_text":"edited"})).unwrap();
+    let deny_args = serde_json::to_string(&json!({"path":"hello.txt","old_text":"edited","new_text":"nope"})).unwrap();
+    let shell_args = serde_json::to_string(&json!({"command":"echo shell-ok"})).unwrap();
+    let read_args = "{\"path\":\"hello.txt\"}";
+    let search_args = "{\"query\":\"second\"}";
     let responses = vec![
-        sse_response(&[text_chunk(""), tool_chunk("call_read", "read_file", "{\"path\""), tool_arg_chunk(":\"hello.txt\"}")]),
-        sse_response(&[text_chunk("read done")]),
-        sse_response(&[tool_chunk("call_write", "write_file", &write_args)]),
-        sse_response(&[text_chunk("write done")]),
-        sse_response(&[tool_chunk("call_deny", "write_file", &deny_args)]),
+        sse_response(&[reasoning_chunk(), tool_chunk("call_read", "read", "{\"path\""), tool_arg_chunk(":\"hello.txt\"}"), usage_chunk()]),
+        sse_response(&[text_chunk("read done"), usage_chunk()]),
+        sse_response(&[tool_chunk("call_search", "search", search_args)]),
+        sse_response(&[text_chunk("search done")]),
+        sse_response(&[tool_chunk("call_edit", "edit", &edit_args)]),
+        sse_response(&[text_chunk("edit done")]),
+        sse_response(&[tool_chunk("call_deny", "edit", &deny_args)]),
         sse_response(&[text_chunk("deny done")]),
+        sse_response(&[tool_chunk("call_shell", "shell", &shell_args)]),
+        sse_response(&[text_chunk("shell done")]),
     ];
+    let _ = read_args;
     let mock = start_mock(responses, None);
     let mut d = spawn_bin(mock.port, &dir);
 
-    d.send(json!({"method":"hello","protocol":1}));
-    let hello = d.until(Driver::event_is("hello"));
-    assert_eq!(hello["protocol"], 1);
-
-    d.send(json!({"method":"turn","id":"t1","session":"s1","text":"read hello"}));
-    let tr = d.until(|v| v.get("event").and_then(|e| e.as_str()) == Some("tool_result") && v["name"] == "read_file");
+    d.send(json!({"type":"prompt","id":"t1","session":"s1","text":"read hello"}));
+    let req = d.until(|v| v.get("type").and_then(|e| e.as_str()) == Some("tool_request") && v["tool"] == "read");
+    assert_eq!(req["needs_approval"], false);
+    let tr = d.until(|v| v.get("type").and_then(|e| e.as_str()) == Some("tool_result") && v["call_id"] == "call_read");
     assert_eq!(tr["ok"], true);
     assert!(tr["output"].as_str().unwrap().contains("hello lite"), "{tr}");
-    let done = d.until(Driver::event_is("turn_done"));
-    assert!(done["content"].as_str().unwrap().contains("read done"));
+    let done = d.until(Driver::ty("done"));
+    assert_eq!(done["id"], "t1");
+    assert!(done["tokens"].as_u64().unwrap() >= 15, "{done}");
 
     let session_file = dir.join("sessions/s1.jsonl");
     let after_t1 = std::fs::read_to_string(&session_file).unwrap();
+    assert!(after_t1.contains("kept reasoning"), "reasoning_content must be preserved: {after_t1}");
     let lines_t1 = after_t1.lines().count();
-    assert!(lines_t1 >= 3, "session lines after turn 1: {lines_t1}");
 
-    d.send(json!({"method":"turn","id":"t2","session":"s1","text":"write out"}));
-    let appr = d.until(Driver::event_is("approval_requested"));
-    assert_eq!(appr["tool"], "write_file");
-    let aid = appr["id"].as_str().unwrap().to_string();
-    d.send(json!({"method":"approve","id":aid,"approved":true}));
-    let tr2 = d.until(|v| v.get("event").and_then(|e| e.as_str()) == Some("tool_result") && v["name"] == "write_file");
+    d.send(json!({"type":"prompt","id":"t2","session":"s1","text":"find second"}));
+    let trs = d.until(|v| v.get("type").and_then(|e| e.as_str()) == Some("tool_result") && v["call_id"] == "call_search");
+    assert!(trs["output"].as_str().unwrap().contains("hello.txt:2"), "{trs}");
+    let _ = d.until(|v| v.get("type").and_then(|e| e.as_str()) == Some("done") && v["id"] == "t2");
+
+    d.send(json!({"type":"prompt","id":"t3","session":"s1","text":"edit hello"}));
+    let appr = d.until(|v| v.get("type").and_then(|e| e.as_str()) == Some("tool_request") && v["call_id"] == "call_edit");
+    assert_eq!(appr["tool"], "edit");
+    assert_eq!(appr["needs_approval"], true);
+    d.send(json!({"type":"approve","call_id":"call_edit","ok":true}));
+    let tr2 = d.until(|v| v.get("type").and_then(|e| e.as_str()) == Some("tool_result") && v["call_id"] == "call_edit");
     assert_eq!(tr2["ok"], true, "{tr2}");
-    let done2 = d.until(|v| v.get("event").and_then(|e| e.as_str()) == Some("turn_done") && v["request_id"] == "t2");
-    assert!(done2["content"].as_str().unwrap().contains("write done"));
-    assert_eq!(std::fs::read_to_string(dir.join("out.txt")).unwrap(), "written\n");
+    let _ = d.until(|v| v.get("type").and_then(|e| e.as_str()) == Some("done") && v["id"] == "t3");
+    assert!(std::fs::read_to_string(dir.join("hello.txt")).unwrap().contains("edited line"));
 
-    d.send(json!({"method":"turn","id":"t3","session":"s1","text":"write denied file"}));
-    let appr3 = d.until(|v| v.get("event").and_then(|e| e.as_str()) == Some("approval_requested") && v["request_id"] == "t3");
-    let aid3 = appr3["id"].as_str().unwrap().to_string();
-    d.send(json!({"method":"approve","id":aid3,"approved":false}));
-    let tr3 = d.until(|v| v.get("event").and_then(|e| e.as_str()) == Some("tool_result") && v["request_id"] == "t3");
+    d.send(json!({"type":"prompt","id":"t4","session":"s1","text":"edit denied"}));
+    let _ = d.until(|v| v.get("type").and_then(|e| e.as_str()) == Some("tool_request") && v["call_id"] == "call_deny");
+    d.send(json!({"type":"approve","call_id":"call_deny","ok":false}));
+    let tr3 = d.until(|v| v.get("type").and_then(|e| e.as_str()) == Some("tool_result") && v["call_id"] == "call_deny");
     assert_eq!(tr3["ok"], false, "{tr3}");
     assert!(tr3["output"].as_str().unwrap().contains("denied"));
-    let _done3 = d.until(|v| v.get("event").and_then(|e| e.as_str()) == Some("turn_done") && v["request_id"] == "t3");
-    assert!(!dir.join("out2.txt").exists());
+    let _ = d.until(|v| v.get("type").and_then(|e| e.as_str()) == Some("done") && v["id"] == "t4");
+    assert!(!std::fs::read_to_string(dir.join("hello.txt")).unwrap().contains("nope"));
+
+    d.send(json!({"type":"prompt","id":"t5","session":"s1","text":"run echo"}));
+    let _ = d.until(|v| v.get("type").and_then(|e| e.as_str()) == Some("tool_request") && v["call_id"] == "call_shell");
+    d.send(json!({"type":"approve","call_id":"call_shell","ok":true}));
+    let tr4 = d.until(|v| v.get("type").and_then(|e| e.as_str()) == Some("tool_result") && v["call_id"] == "call_shell");
+    assert_eq!(tr4["ok"], true, "{tr4}");
+    assert!(tr4["output"].as_str().unwrap().contains("shell-ok"), "{tr4}");
+    let _ = d.until(|v| v.get("type").and_then(|e| e.as_str()) == Some("done") && v["id"] == "t5");
 
     let after_all = std::fs::read_to_string(&session_file).unwrap();
     assert!(after_all.lines().count() > lines_t1, "session must append");
@@ -249,27 +275,39 @@ fn turn_read_write_approve_and_deny() {
 }
 
 #[test]
-fn turn_cancel() {
+fn cancel_kills_shell_process_group() {
+    let dir = temp_dir("shellcancel");
+    let shell_args = serde_json::to_string(&json!({"command":"sleep 30; echo never"})).unwrap();
+    let responses = vec![sse_response(&[tool_chunk("call_sleep", "shell", &shell_args)])];
+    let mock = start_mock(responses, None);
+    let mut d = spawn_bin(mock.port, &dir);
+    let start = Instant::now();
+    d.send(json!({"type":"prompt","id":"c1","session":"sc","text":"sleep"}));
+    let _ = d.until(|v| v.get("type").and_then(|e| e.as_str()) == Some("tool_request") && v["call_id"] == "call_sleep");
+    d.send(json!({"type":"approve","call_id":"call_sleep","ok":true}));
+    thread::sleep(Duration::from_millis(300));
+    d.send(json!({"type":"cancel"}));
+    let err = d.until(|v| v.get("type").and_then(|e| e.as_str()) == Some("error") && v["id"] == "c1");
+    assert!(err["message"].as_str().unwrap().contains("cancelled"), "{err}");
+    assert!(start.elapsed() < Duration::from_secs(10), "cancel took too long: {:?}", start.elapsed());
+    d.finish();
+    let _ = mock.handle.join();
+}
+
+#[test]
+fn stream_cancel() {
     let dir = temp_dir("cancel");
     let full = sse_response(&[text_chunk("partial"), text_chunk(" rest")]);
     let p = full.windows(7).position(|w| w == b"partial").unwrap();
     let split = full[p..].windows(2).position(|w| w == b"\n\n").unwrap() + p + 2;
     let mock = start_mock(vec![full], Some((split, Duration::from_millis(1500))));
     let mut d = spawn_bin(mock.port, &dir);
-    d.send(json!({"method":"hello","protocol":1}));
-    let _ = d.until(Driver::event_is("hello"));
-    d.send(json!({"method":"turn","id":"c1","session":"sc","text":"slow answer"}));
-    let tok = d.until(Driver::event_is("token"));
+    d.send(json!({"type":"prompt","id":"c2","session":"sc","text":"slow answer"}));
+    let tok = d.until(Driver::ty("delta"));
     assert!(tok["text"].as_str().unwrap().contains("partial"));
-    d.send(json!({"method":"cancel","session":"sc"}));
-    let _ = d.until(Driver::event_is("cancel_requested"));
-    let _ = d.until(Driver::event_is("turn_cancelled"));
-    d.send(json!({"method":"hello","protocol":1}));
-    let hello2_count = d.seen.iter().filter(|v| v.get("event").and_then(|e| e.as_str()) == Some("hello")).count();
-    let _ = d.until(move |v| {
-        v.get("event").and_then(|e| e.as_str()) == Some("hello")
-    });
-    assert!(hello2_count <= 2);
+    d.send(json!({"type":"cancel"}));
+    let err = d.until(|v| v.get("type").and_then(|e| e.as_str()) == Some("error") && v["id"] == "c2");
+    assert!(err["message"].as_str().unwrap().contains("cancelled"), "{err}");
     d.finish();
     let _ = mock.handle.join();
 }

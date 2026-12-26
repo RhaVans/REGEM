@@ -18,7 +18,9 @@ pub struct ToolCall {
 
 pub struct StreamOut {
     pub content: String,
+    pub reasoning_content: String,
     pub tool_calls: Vec<ToolCall>,
+    pub tokens: u64,
 }
 
 struct Acc {
@@ -62,6 +64,8 @@ pub fn stream_chat(
         .map_err(|e| format!("model request failed: {e}"))?;
     let reader = BufReader::new(resp.into_reader());
     let mut content = String::new();
+    let mut reasoning_content = String::new();
+    let mut tokens: u64 = 0;
     let mut accs: BTreeMap<usize, Acc> = BTreeMap::new();
     for line in reader.lines() {
         if cancel.load(Ordering::SeqCst) {
@@ -78,6 +82,19 @@ pub fn stream_chat(
         let Ok(v) = serde_json::from_str::<Value>(data) else {
             continue;
         };
+        if let Some(usage) = v.get("usage") {
+            let total = usage.get("total_tokens").and_then(|t| t.as_u64());
+            let summed = match (
+                usage.get("prompt_tokens").and_then(|t| t.as_u64()),
+                usage.get("completion_tokens").and_then(|t| t.as_u64()),
+            ) {
+                (Some(p), Some(c)) => Some(p + c),
+                _ => None,
+            };
+            if let Some(t) = total.or(summed) {
+                tokens = t;
+            }
+        }
         let Some(delta) = v
             .get("choices")
             .and_then(|c| c.as_array())
@@ -86,6 +103,9 @@ pub fn stream_chat(
         else {
             continue;
         };
+        if let Some(text) = delta.get("reasoning_content").and_then(|c| c.as_str()) {
+            reasoning_content.push_str(text);
+        }
         if let Some(text) = delta.get("content").and_then(|c| c.as_str()) {
             if !text.is_empty() {
                 content.push_str(text);
@@ -124,5 +144,10 @@ pub fn stream_chat(
             arguments: a.arguments,
         })
         .collect();
-    Ok(StreamOut { content, tool_calls })
+    Ok(StreamOut {
+        content,
+        reasoning_content,
+        tool_calls,
+        tokens,
+    })
 }
