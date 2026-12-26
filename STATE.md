@@ -4,6 +4,12 @@ Updated 2026-12-26. Route B, from zero. Source of truth is `AGENTS.md`, `ROADMAP
 
 ## Current milestone
 
+FIX-0.1 step a build is ready and waiting on Reza's phone test. FIX-0.1 overrides AGENTS.md and ROADMAP.md where they differ. OpenCode is the engine for 0.1.x. The Rust core comes later behind the same interface.
+
+Step a shipped as GitHub Release v0.1.1 with checklist in the release notes. Measured before release. CI run `52027499002` green including new unit tests. The pinned OpenCode 2.6.7 tarball (126946683 bytes) matched its registry SHA-512 and ran `opencode v2.6.7` through the bundled glibc loader on this phone from a shell. The app setup screen itself is not phone-tested. Roadmap step a stays unchecked until Reza's install shows the version in the app.
+
+## M0 record (superseded order, kept as evidence)
+
 M0: Ground, code-complete. Waiting on Reza T4 phone checks to close the milestone. M1 core work below is already implemented ahead of strict roadmap order, at Reza's instruction to fix every known problem without asking further questions.
 
 ## Decisions taken 2026-12-26
@@ -35,6 +41,8 @@ M0 code items plus four CI fix rounds, all pushed:
 Reza T4 checks below. Then M2 workspace rows in roadmap order.
 
 ## Phone tasks for Reza (T4, the only path to phone-pass)
+
+0. FIX-0.1 step a. Download `REGEM-0.1.1-release.apk` from the v0.1.1 release. Install and open REGEM. The setup screen shows the download size before downloading, asks first on a metered connection, then runs runtime, download, install, and version steps in order. Send the ready screen showing `opencode v2.6.7`, or the error plus Copy logs output. Optional resume check is step 7 in the release notes checklist.
 
 1. Install test. Download `regem-release.apk` from the v0.1.0 GitHub Release. Install it beside AntiGem. Open REGEM and confirm the skeleton screen shows. Report the exact result or error text.
 2. Baseline. With upstream AntiGem idle, after one chat turn, and during a busy terminal command, record PSS, CPU, and heat notes by whatever the phone exposes. Send numbers or name the state that could not be captured.
