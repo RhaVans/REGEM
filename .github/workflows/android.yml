@@ -48,14 +48,15 @@ jobs:
           echo "AR_${upper}=$ndk/llvm-ar" >> "$GITHUB_ENV"
           echo "$ndk" >> "$GITHUB_PATH"
           mkdir -p "$RUNNER_TEMP/ndk-bin"
-          ln -sf "$ndk/aarch64-linux-android24-clang" "$RUNNER_TEMP/ndk-bin/aarch64-linux-android-clang"
-          ln -sf "$ndk/aarch64-linux-android24-clang++" "$RUNNER_TEMP/ndk-bin/aarch64-linux-android-clang++"
-          ln -sf "$ndk/armv7a-linux-androideabi24-clang" "$RUNNER_TEMP/ndk-bin/arm-linux-androideabi-clang"
-          ln -sf "$ndk/armv7a-linux-androideabi24-clang++" "$RUNNER_TEMP/ndk-bin/arm-linux-androideabi-clang++"
-          ln -sf "$ndk/armv7a-linux-androideabi24-clang" "$RUNNER_TEMP/ndk-bin/armv7-linux-androideabi-clang"
-          ln -sf "$ndk/armv7a-linux-androideabi24-clang++" "$RUNNER_TEMP/ndk-bin/armv7-linux-androideabi-clang++"
-          ln -sf "$ndk/x86_64-linux-android24-clang" "$RUNNER_TEMP/ndk-bin/x86_64-linux-android-clang"
-          ln -sf "$ndk/x86_64-linux-android24-clang++" "$RUNNER_TEMP/ndk-bin/x86_64-linux-android-clang++"
+          shim() { printf '#!/bin/sh\nexec "%s" "$@"\n' "$ndk/$2" > "$RUNNER_TEMP/ndk-bin/$1"; chmod +x "$RUNNER_TEMP/ndk-bin/$1"; }
+          shim aarch64-linux-android-clang aarch64-linux-android24-clang
+          shim aarch64-linux-android-clang++ aarch64-linux-android24-clang++
+          shim arm-linux-androideabi-clang armv7a-linux-androideabi24-clang
+          shim arm-linux-androideabi-clang++ armv7a-linux-androideabi24-clang++
+          shim armv7-linux-androideabi-clang armv7a-linux-androideabi24-clang
+          shim armv7-linux-androideabi-clang++ armv7a-linux-androideabi24-clang++
+          shim x86_64-linux-android-clang x86_64-linux-android24-clang
+          shim x86_64-linux-android-clang++ x86_64-linux-android24-clang++
           echo "$RUNNER_TEMP/ndk-bin" >> "$GITHUB_PATH"
       - name: Build Android binary
         working-directory: lite-core
@@ -105,14 +106,15 @@ jobs:
           echo "AR_X86_64_LINUX_ANDROID=$ndk/llvm-ar" >> "$GITHUB_ENV"
           echo "$ndk" >> "$GITHUB_PATH"
           mkdir -p "$RUNNER_TEMP/ndk-bin"
-          ln -sf "$ndk/aarch64-linux-android24-clang" "$RUNNER_TEMP/ndk-bin/aarch64-linux-android-clang"
-          ln -sf "$ndk/aarch64-linux-android24-clang++" "$RUNNER_TEMP/ndk-bin/aarch64-linux-android-clang++"
-          ln -sf "$ndk/armv7a-linux-androideabi24-clang" "$RUNNER_TEMP/ndk-bin/arm-linux-androideabi-clang"
-          ln -sf "$ndk/armv7a-linux-androideabi24-clang++" "$RUNNER_TEMP/ndk-bin/arm-linux-androideabi-clang++"
-          ln -sf "$ndk/armv7a-linux-androideabi24-clang" "$RUNNER_TEMP/ndk-bin/armv7-linux-androideabi-clang"
-          ln -sf "$ndk/armv7a-linux-androideabi24-clang++" "$RUNNER_TEMP/ndk-bin/armv7-linux-androideabi-clang++"
-          ln -sf "$ndk/x86_64-linux-android24-clang" "$RUNNER_TEMP/ndk-bin/x86_64-linux-android-clang"
-          ln -sf "$ndk/x86_64-linux-android24-clang++" "$RUNNER_TEMP/ndk-bin/x86_64-linux-android-clang++"
+          shim() { printf '#!/bin/sh\nexec "%s" "$@"\n' "$ndk/$2" > "$RUNNER_TEMP/ndk-bin/$1"; chmod +x "$RUNNER_TEMP/ndk-bin/$1"; }
+          shim aarch64-linux-android-clang aarch64-linux-android24-clang
+          shim aarch64-linux-android-clang++ aarch64-linux-android24-clang++
+          shim arm-linux-androideabi-clang armv7a-linux-androideabi24-clang
+          shim arm-linux-androideabi-clang++ armv7a-linux-androideabi24-clang++
+          shim armv7-linux-androideabi-clang armv7a-linux-androideabi24-clang
+          shim armv7-linux-androideabi-clang++ armv7a-linux-androideabi24-clang++
+          shim x86_64-linux-android-clang x86_64-linux-android24-clang
+          shim x86_64-linux-android-clang++ x86_64-linux-android24-clang++
           echo "$RUNNER_TEMP/ndk-bin" >> "$GITHUB_PATH"
       - name: Build the core as a native library for three ABIs
         working-directory: lite-core
