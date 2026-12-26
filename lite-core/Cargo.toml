@@ -7,6 +7,10 @@ edition = "2021"
 name = "antigem-lite"
 path = "src/main.rs"
 
+[lib]
+name = "antigem_lite"
+crate-type = ["cdylib", "rlib"]
+
 [dependencies]
 serde_json = "1"
 ureq = { version = "2", default-features = false, features = ["rustls"] }
