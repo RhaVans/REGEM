@@ -24,6 +24,7 @@ android {
             val encoded = System.getenv("REGEM_KEYSTORE_B64")
             if (!encoded.isNullOrBlank()) {
                 val keystoreFile = file("$buildDir/release.keystore")
+                keystoreFile.parentFile.mkdirs()
                 keystoreFile.writeBytes(Base64.getDecoder().decode(encoded))
                 storeFile = keystoreFile
                 storePassword = System.getenv("REGEM_STORE_PASSWORD")
