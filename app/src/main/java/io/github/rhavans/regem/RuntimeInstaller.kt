@@ -2,7 +2,6 @@ package io.github.rhavans.regem
 
 import android.content.Context
 import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
 import org.tukaani.xz.XZInputStream
 import java.io.File
@@ -35,9 +34,8 @@ class RuntimeInstaller(private val context: Context) {
 
     fun isMeteredNetwork(): Boolean {
         val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-        val network = cm.activeNetwork ?: return false
-        val caps = cm.getNetworkCapabilities(network) ?: return false
-        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_METERED)
+        @Suppress("DEPRECATION")
+        return cm.isActiveNetworkMetered
     }
 
     fun installGlibc(log: (String) -> Unit) {
