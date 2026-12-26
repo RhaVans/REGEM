@@ -1,3 +1,5 @@
+import java.util.Base64
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -17,8 +19,25 @@ android {
         versionName = "0.1.0"
     }
 
+    signingConfigs {
+        create("release") {
+            val encoded = System.getenv("REGEM_KEYSTORE_B64")
+            if (!encoded.isNullOrBlank()) {
+                val keystoreFile = file("$buildDir/release.keystore")
+                keystoreFile.writeBytes(Base64.getDecoder().decode(encoded))
+                storeFile = keystoreFile
+                storePassword = System.getenv("REGEM_STORE_PASSWORD")
+                keyAlias = System.getenv("REGEM_KEY_ALIAS")
+                keyPassword = System.getenv("REGEM_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (!System.getenv("REGEM_KEYSTORE_B64").isNullOrBlank()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
