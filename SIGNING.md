@@ -3,7 +3,7 @@
 The release APK is signed with a key that exists in two places only:
 
 1. GitHub Actions secrets on this repository: `REGEM_KEYSTORE_B64`, `REGEM_STORE_PASSWORD`, `REGEM_KEY_PASSWORD`, and `REGEM_KEY_ALIAS`.
-2. The backup folder on Reza's phone: `~/.regem-signing/` inside the AntiGem home, holding `regem-release.jks`, `store-password.txt`, and `key-password.txt`.
+2. The backup folder on Reza's phone: `~/.regem-signing/` inside the AntiGem home, holding `regem-release.jks`, `store-password.txt`, and `key-password.txt`. Both password files hold the same value, because Java PKCS12 keystores decrypt the private key with the store password. That was measured in CI when a first keystore with two different passwords failed signing in run 51960445100.
 
 Rules:
 
