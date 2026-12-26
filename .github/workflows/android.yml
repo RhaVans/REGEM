@@ -144,6 +144,8 @@ jobs:
           done
       - name: Generate the Gradle wrapper
         run: gradle wrapper --gradle-version 8.9 --distribution-type bin
+      - name: Run unit tests
+        run: ./gradlew testDebugUnitTest
       - name: Build the debug APK
         run: ./gradlew assembleDebug --stacktrace
       - name: Build the signed release APK

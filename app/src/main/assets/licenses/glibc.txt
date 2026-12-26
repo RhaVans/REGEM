@@ -1,0 +1,8 @@
+glibc-min-arm64.tar.xz is bundled from upstream AntiGem at
+github.com/antigem/antigem (pinned commit faefbcc1613c6c160b782b821f8373be16f939e0),
+whose project license is GPL-3.0. The glibc runtime inside the tarball is
+copyrighted by the Free Software Foundation and contributors and is licensed
+under the GNU Lesser General Public License (with most files under
+LGPL-2.1-or-later). This project is GPL-3.0. The glibc binary bundle in
+upstream form replaces no glibc source in this repository. OpenCode is a
+separate downloaded program, not bundled in this APK.

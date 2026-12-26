@@ -5,6 +5,13 @@ New code for every PARITY row. Upstream AntiGem is the specification.
 Every milestone ends in an installable release on GitHub Releases (M1 = 0.1.0,
 M2 = 0.2.0, and so on to M9 = 0.9.0), so Reza can use the work as it grows.
 
+## 0.1.0 working app (FIX-0.1, before M1)
+
+- [ ] a. Setup installs the runtime and `opencode --version` shows in the app.
+- [ ] b. Server plus WebView. One real coding task works end to end.
+- [ ] c. Userland, terminal, git, preview.
+- [ ] d. Background service, errors, logs. Release 0.1.0.
+
 ## Test levels
 - T1: unit tests on CI.
 - T2: integration tests against a mock model server on CI.

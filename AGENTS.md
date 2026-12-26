@@ -69,6 +69,19 @@ Each message has a `type` field. Version the protocol when it changes.
 - App: B + P + headroom <= target. B is the Android side without the core.
 - Each number states metric (PSS or USS), mode, device and payload.
 
+## FIX-0.1 override (2026-12-27, overrides the sections above where they differ)
+
+- OpenCode is the engine for 0.1.0. Its local HTTP server on 127.0.0.1 is allowed for this milestone.
+- The Rust core comes later behind the same engine interface. It replaces OpenCode only when it passes on Reza's phone.
+- 0.1.0 comes before M1. Work order is setup and version proof (a), server plus WebView (b), userland and terminal (c), then background service, errors, and release (d).
+- Official OpenCode linux-arm64 build, pinned version, SHA-512 verified before install. Android starts it through the bundled glibc loader with `LD_PRELOAD` unset and `HOME` plus `TMPDIR` set. No proot for the engine.
+- Server (step b onward) uses a new random password each start in both `OPENCODE_PASSWORD` and `OPENCODE_SERVER_PASSWORD`. Refuse to continue if a request without the password succeeds.
+- Cleartext HTTP is allowed for 127.0.0.1 and localhost only.
+- Builds are arm64-v8a only at `targetSdk` 28 for 0.1.x. On a 32-bit phone the app says it is unsupported.
+- `applicationId` is exactly 10 characters (`com.regemx`, matching the length of `com.termux`) so Termux packages can be relocated as AntiGem does.
+- No placeholder screens, dead buttons, or coming-soon text. Hide what does not work. A compiling build is not a working feature. Write "not tested" where true.
+- Each build ships as a signed APK on GitHub Releases with a numbered test checklist of at most 10 steps.
+
 ## License
 AntiGem is GPL-3.0, so copied or translated code makes this project GPL-3.0, with
 attribution. OpenCode is MIT: keep its notice. Use your own name and icon.

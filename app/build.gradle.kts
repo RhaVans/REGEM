@@ -11,8 +11,13 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "io.github.rhavans.regem"
+        // Exactly 10 characters. Termux packages hard-code com.termux (also 10),
+        // and the relocation rules in FIX-0.1 depend on equal length.
+        applicationId = "com.regemx"
         minSdk = 24
+        ndk {
+            abiFilters += listOf("arm64-v8a")
+        }
         // AGENTS.md says ask Reza before changing targetSdk from upstream's 28.
         targetSdk = 28
         versionCode = 1
@@ -75,4 +80,7 @@ dependencies {
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.material3)
+    implementation(libs.commons.compress)
+    implementation(libs.xz)
+    testImplementation(libs.junit)
 }
