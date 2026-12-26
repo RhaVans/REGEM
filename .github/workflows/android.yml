@@ -60,6 +60,8 @@ jobs:
           echo "$RUNNER_TEMP/ndk-bin" >> "$GITHUB_PATH"
       - name: Build Android binary
         working-directory: lite-core
+        env:
+          RUSTFLAGS: "-C link-arg=-Wl,-z,max-page-size=16384"
         run: cargo build --release --target ${{ matrix.target }}
       - name: Stage artifact
         working-directory: lite-core
@@ -118,6 +120,8 @@ jobs:
           echo "$RUNNER_TEMP/ndk-bin" >> "$GITHUB_PATH"
       - name: Build the core as a native library for three ABIs
         working-directory: lite-core
+        env:
+          RUSTFLAGS: "-C link-arg=-Wl,-z,max-page-size=16384"
         run: |
           cargo build --release --lib --target aarch64-linux-android
           cargo build --release --lib --target armv7-linux-androideabi
@@ -132,6 +136,7 @@ jobs:
           for so in app/src/main/jniLibs/*/libantigem_lite.so; do
             echo "== $so"
             "$readelf" -lW "$so" | grep -E "LOAD.*0x"
+            "$readelf" -lW "$so" | awk '/LOAD/{ok=($NF=="0x4000")} END{exit !ok}' || { echo "alignment is not 16 KB in $so"; exit 1; }
           done
       - name: Generate the Gradle wrapper
         run: gradle wrapper --gradle-version 8.9 --distribution-type bin

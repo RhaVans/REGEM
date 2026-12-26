@@ -31,6 +31,26 @@ fn emit(tx: &mpsc::Sender<Value>, v: Value) {
     let _ = tx.send(v);
 }
 
+fn parse_thermal_millic(text: &str) -> Option<i32> {
+    text.trim().parse::<i32>().ok().map(|milli| milli / 1000)
+}
+
+fn thermal_celsius() -> Option<i32> {
+    for i in 0..4 {
+        let path = format!("/sys/class/thermal/thermal_zone{i}/temp");
+        if let Ok(text) = std::fs::read_to_string(&path) {
+            if let Some(c) = parse_thermal_millic(&text) {
+                return Some(c);
+            }
+        }
+    }
+    None
+}
+
+fn heat_limit_hit() -> bool {
+    thermal_celsius().map(|c| c >= 48).unwrap_or(false)
+}
+
 fn finish_cancelled(
     sess: &mut Session,
     req: &PromptReq,
@@ -62,11 +82,16 @@ fn run_prompt(
         emit(&tx, json!({"type":"error","id":req.id,"message":e}));
         return;
     }
+    sess.maybe_summarize();
     let mut messages: Vec<Value> = vec![json!({"role":"system","content":SYSTEM_PROMPT})];
     messages.extend(sess.messages());
     let mut tokens_total: u64 = 0;
 
     for _round in 0..MAX_ROUNDS {
+        if heat_limit_hit() {
+            emit(&tx, json!({"type":"error","id":req.id,"message":"thermal limit reached"}));
+            return;
+        }
         if shared.cancel.load(Ordering::SeqCst) {
             finish_cancelled(&mut sess, &req, &shared, "", &tx);
             return;
@@ -342,5 +367,18 @@ fn main() {
         if !progressed {
             std::thread::sleep(Duration::from_millis(5));
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn thermal_parse() {
+        assert_eq!(parse_thermal_millic("45000\n"), Some(45));
+        assert_eq!(parse_thermal_millic(" 48000 "), Some(48));
+        assert_eq!(parse_thermal_millic("not-a-number"), None);
+        assert_eq!(parse_thermal_millic(""), None);
     }
 }
