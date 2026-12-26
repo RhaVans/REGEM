@@ -11,7 +11,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - name: Run tests against the mock model server
         working-directory: lite-core
@@ -30,7 +30,7 @@ jobs:
             linker_bin: armv7a-linux-androideabi24-clang
             artifact: antigem-lite-armeabi-v7a
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
@@ -78,12 +78,12 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 17
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
@@ -143,6 +143,7 @@ jobs:
       - name: Build the debug APK
         run: ./gradlew assembleDebug --stacktrace
       - name: Build the signed release APK
+        if: ${{ secrets.REGEM_KEYSTORE_B64 != '' }}
         env:
           REGEM_KEYSTORE_B64: ${{ secrets.REGEM_KEYSTORE_B64 }}
           REGEM_STORE_PASSWORD: ${{ secrets.REGEM_STORE_PASSWORD }}
@@ -155,6 +156,7 @@ jobs:
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
+        if: ${{ secrets.REGEM_KEYSTORE_B64 != '' }}
         with:
           name: regem-release-apk
           path: app/build/outputs/apk/release/app-release.apk
@@ -163,8 +165,8 @@ jobs:
   parity:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
         with:
           repository: antigem/antigem
           ref: faefbcc1613c6c160b782b821f8373be16f939e0
