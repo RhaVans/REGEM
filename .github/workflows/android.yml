@@ -41,7 +41,12 @@ jobs:
       - name: Point Cargo at the NDK linker
         run: |
           upper=$(echo "${{ matrix.target }}" | tr 'a-z' 'A-Z' | tr '-' '_')
-          echo "CARGO_TARGET_${upper}_LINKER=${{ steps.setup-ndk.outputs.ndk-path }}/toolchains/llvm/prebuilt/linux-x86_64/bin/${{ matrix.linker_bin }}" >> "$GITHUB_ENV"
+          ndk="${{ steps.setup-ndk.outputs.ndk-path }}/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          echo "CARGO_TARGET_${upper}_LINKER=$ndk/${{ matrix.linker_bin }}" >> "$GITHUB_ENV"
+          echo "CC_${upper}=$ndk/${{ matrix.linker_bin }}" >> "$GITHUB_ENV"
+          echo "CXX_${upper}=$ndk/${{ matrix.linker_bin }}++" >> "$GITHUB_ENV"
+          echo "AR_${upper}=$ndk/llvm-ar" >> "$GITHUB_ENV"
+          echo "$ndk" >> "$GITHUB_PATH"
       - name: Build Android binary
         working-directory: lite-core
         run: cargo build --release --target ${{ matrix.target }}
@@ -79,6 +84,16 @@ jobs:
           echo "CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=$ndk/aarch64-linux-android24-clang" >> "$GITHUB_ENV"
           echo "CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_LINKER=$ndk/armv7a-linux-androideabi24-clang" >> "$GITHUB_ENV"
           echo "CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER=$ndk/x86_64-linux-android24-clang" >> "$GITHUB_ENV"
+          echo "CC_AARCH64_LINUX_ANDROID=$ndk/aarch64-linux-android24-clang" >> "$GITHUB_ENV"
+          echo "CXX_AARCH64_LINUX_ANDROID=$ndk/aarch64-linux-android24-clang++" >> "$GITHUB_ENV"
+          echo "AR_AARCH64_LINUX_ANDROID=$ndk/llvm-ar" >> "$GITHUB_ENV"
+          echo "CC_ARMV7_LINUX_ANDROIDEABI=$ndk/armv7a-linux-androideabi24-clang" >> "$GITHUB_ENV"
+          echo "CXX_ARMV7_LINUX_ANDROIDEABI=$ndk/armv7a-linux-androideabi24-clang++" >> "$GITHUB_ENV"
+          echo "AR_ARMV7_LINUX_ANDROIDEABI=$ndk/llvm-ar" >> "$GITHUB_ENV"
+          echo "CC_X86_64_LINUX_ANDROID=$ndk/x86_64-linux-android24-clang" >> "$GITHUB_ENV"
+          echo "CXX_X86_64_LINUX_ANDROID=$ndk/x86_64-linux-android24-clang++" >> "$GITHUB_ENV"
+          echo "AR_X86_64_LINUX_ANDROID=$ndk/llvm-ar" >> "$GITHUB_ENV"
+          echo "$ndk" >> "$GITHUB_PATH"
       - name: Build the core as a native library for three ABIs
         working-directory: lite-core
         run: |

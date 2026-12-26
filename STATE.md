@@ -21,7 +21,7 @@ M0 step 1 and step 2, files only. CI result not yet known.
 - `minSdk` is 24. `targetSdk` stays 28 per `AGENTS.md` ask-first rule. `extractNativeLibs` is true so the Rust `.so` loads extracted.
 - Rust core gained a `cdylib` export `antigem_lite_abi` so CI can ship `libantigem_lite.so` per ABI. Host release build measured locally at 316K for the `.so` file size on disk. That is a file size, not a target build.
 - CI workflow now has three jobs. `test` runs `cargo test`. `build` builds the binary for arm64-v8a and armeabi-v7a. `apk` builds the `.so` for arm64-v8a, armeabi-v7a, and x86_64, prints LOAD segment alignment, generates the Gradle wrapper, builds the debug APK, and uploads it.
-- First CI run `51958205462` was queued for the core-only workflow commit (measured with `gh run list`). The skeleton commit gets its own run. Neither run had finished when this file was written. CI status is therefore not tested, not green.
+- First CI run `51958205462` finished with the `test` job green and both Android binary jobs red (measured with `gh run view`). Root cause from the job log. The `cc` build script for `ring` could not find `aarch64-linux-android-clang` on PATH. Fix sets `CC`, `CXX`, and `AR` per target from the NDK clang wrappers and adds the NDK bin directory to PATH. The fix commit gets a fresh run. CI overall is not green until a full run passes.
 
 ## Protocol gap against AGENTS.md
 
@@ -54,7 +54,7 @@ Per `AGENTS.md`, the agent does not touch the phone. These are Reza-run steps.
 
 ## Failing tests
 
-None measured failing. CI is unproven, so treat every level above T4 as not tested until a run finishes green.
+CI run `51958205462`. The `test` job passed. Both Android binary build jobs failed in the `ring` C build because `cc-rs` could not find the Android clang tool by its default name. Workflow fix pushed after that run. No test was weakened or skipped. Dependabot dynamic runs also failed independently (measured in `gh run list`). They are not this project's test levels.
 
 ## Blockers
 
