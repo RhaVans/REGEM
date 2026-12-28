@@ -69,7 +69,7 @@ jobs:
           mkdir -p dist
           cp target/${{ matrix.target }}/release/antigem-lite dist/antigem-lite
           chmod +x dist/antigem-lite
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.artifact }}
           path: lite-core/dist/antigem-lite
@@ -156,12 +156,12 @@ jobs:
           REGEM_KEY_PASSWORD: ${{ secrets.REGEM_KEY_PASSWORD }}
           REGEM_KEY_ALIAS: ${{ secrets.REGEM_KEY_ALIAS }}
         run: ./gradlew assembleRelease --stacktrace
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: regem-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: ${{ env.REGEM_KEYSTORE_B64 != '' }}
         with:
           name: regem-release-apk
